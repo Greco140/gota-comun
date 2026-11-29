@@ -1,0 +1,11 @@
+{
+  "name": "Gota Común",
+  "short_name": "Gota Común",
+  "description": "Prototipo académico del Equipo Saramuyo (UADY): avisos de donación de sangre que viajan entre amigos.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F8F8",
+  "theme_color": "#B5122B",
+  "lang": "es-MX",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

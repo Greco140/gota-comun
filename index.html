@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B5122B">
+<meta name="description" content="Prototipo académico del Equipo Saramuyo (UADY): avisos de donación de sangre que viajan entre amigos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 3C16 3 6 15 6 21a10 10 0 0 0 20 0C26 15 16 3 16 3z%22 fill=%22%23B5122B%22/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gota Común</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+html,body{margin:0}
+[hidden]{display:none!important}
+
+/* Layout: una sola columna de trabajo con barra superior; tarjetas de necesidades en rejilla, panel lateral que se apila en móvil */
+:root {
+  --bg: #F6F8F8; --surface: #FFFFFF; --surface-2: #EAF2F2; --fg: #15232A; --muted: #586A71;
+  --line: #D3E0E1; --blood: #B5122B; --blood-soft: #FBE9EC; --teal: #0E4D5C; --teal-2: #0E7C86;
+  --ok: #1E7A4C; --ok-soft: #E3F3EA; --warn: #8A5A00; --warn-soft: #FFF3D9;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1619; --surface: #14232A; --surface-2: #1A2E36; --fg: #E6EEF0; --muted: #9AB0B6;
+  --line: #2A4049; --blood: #F0546C; --blood-soft: #3A1820; --teal: #7FC8D2; --teal-2: #5FB7C1;
+  --ok: #6FD39C; --ok-soft: #173326; --warn: #F2C063; --warn-soft: #3A2E14; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0D1619; --surface: #14232A; --surface-2: #1A2E36; --fg: #E6EEF0; --muted: #9AB0B6;
+  --line: #2A4049; --blood: #F0546C; --blood-soft: #3A1820; --teal: #7FC8D2; --teal-2: #5FB7C1;
+  --ok: #6FD39C; --ok-soft: #173326; --warn: #F2C063; --warn-soft: #3A2E14; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
+.wrap { max-width: 1080px; margin: 0 auto }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0 }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 3px solid var(--teal-2); outline-offset: 2px }
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px 14px; border-bottom: 1px solid var(--line) }
+.brand { display: flex; align-items: center; gap: 10px }
+.brand svg { width: 30px; height: 30px; flex: none }
+.brand h1 { font-size: 22px; letter-spacing: -0.01em }
+.brand small { display: block; color: var(--muted); font-size: 12.5px; font-family: var(--font-body) }
+.roles { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px }
+.roles button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font-weight: 600; color: var(--muted) }
+.roles button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
+.notice { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--muted) }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600 }
+.pill.live { background: var(--ok-soft); color: var(--ok) }
+.pill.demo { background: var(--warn-soft); color: var(--warn) }
+.pill.open { background: var(--blood-soft); color: var(--blood) }
+.pill.done { background: var(--ok-soft); color: var(--ok) }
+.pill.closed { background: var(--surface-2); color: var(--muted) }
+main { margin-top: 20px; display: grid; gap: 20px }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px }
+.section-head h2 { font-size: 19px }
+.section-head p { margin: 0; color: var(--muted); font-size: 13.5px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px }
+.need { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; min-width: 0 }
+.need.focus { border-color: var(--blood); box-shadow: 0 0 0 3px var(--blood-soft) }
+.need-top { display: flex; gap: 14px; align-items: center }
+.type { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1; color: var(--blood); min-width: 64px; text-align: center; padding: 10px 6px; border-radius: 10px; background: var(--blood-soft); font-variant-numeric: tabular-nums }
+.need-meta { min-width: 0; display: grid; gap: 2px }
+.need-meta strong { font-size: 15.5px }
+.need-meta span { color: var(--muted); font-size: 13px }
+.progress { display: grid; gap: 6px }
+.bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden }
+.bar i { display: block; height: 100%; background: var(--teal-2); border-radius: 99px }
+.progress small { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums }
+.compat { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted) }
+.chip { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums }
+.actions { display: flex; flex-wrap: wrap; gap: 8px }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; color: var(--fg) }
+.btn.primary { background: var(--blood); border-color: var(--blood); color: #fff }
+:root[data-theme="dark"] .btn.primary { color: #1a0a0d }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #1a0a0d } }
+.btn.wa { border-color: var(--ok); color: var(--ok) }
+.btn:disabled { opacity: .5; cursor: not-allowed }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 14px; min-width: 0 }
+.panel h3 { font-size: 17px }
+.q { display: grid; gap: 6px; padding-block: 8px; border-top: 1px solid var(--line) }
+.q:first-of-type { border-top: 0 }
+.q p { margin: 0; font-weight: 500 }
+.q .opts { display: flex; gap: 8px; flex-wrap: wrap }
+.q label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer }
+.result { border-radius: 10px; padding: 12px 14px; font-size: 14px }
+.result.ok { background: var(--ok-soft); color: var(--ok) }
+.result.no { background: var(--warn-soft); color: var(--warn) }
+.slots { display: flex; flex-wrap: wrap; gap: 8px }
+.slots label { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-variant-numeric: tabular-nums; font-size: 13.5px }
+.slots input:checked + span { font-weight: 700; color: var(--teal-2) }
+.mine { background: var(--surface-2); border-radius: var(--radius); padding: 16px; display: grid; gap: 8px }
+.mine.served { background: var(--ok-soft); color: var(--ok) }
+.mine p { margin: 0 }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px }
+.tile b { display: block; font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums }
+.tile span { color: var(--muted); font-size: 13px }
+form.new { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px }
+form.new .wide { grid-column: 1 / -1 }
+.field { display: grid; gap: 4px; min-width: 0 }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em }
+.field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0 }
+.table-wrap { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle }
+th { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .03em; text-transform: uppercase }
+td.num { font-variant-numeric: tabular-nums }
+.empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px; color: var(--muted); text-align: center }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; z-index: 20 }
+footer { margin-top: 28px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 4px }
+@media (prefers-reduced-motion: no-preference) { .bar i { transition: width .4s ease } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c4 6 9 11 9 17a9 9 0 0 1-18 0c0-6 5-11 9-17z" fill="var(--blood)"/><path d="M11 21a5 5 0 0 0 5 5" stroke="var(--surface)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <div><h1>Gota Común</h1><small>Avisos de donación que viajan entre amigos</small></div>
+    </div>
+    <div class="roles" role="group" aria-label="Cambiar de vista">
+      <button id="role-donor" aria-pressed="true">Soy donante</button>
+      <button id="role-bank" aria-pressed="false">Banco de sangre</button>
+    </div>
+  </header>
+  <div class="notice">
+    <span id="mode" class="pill demo">Conectando…</span>
+    <span>Prototipo académico del Equipo Saramuyo (UADY). No es un servicio oficial, no pide datos médicos y la valoración final siempre la hace el banco de sangre.</span>
+  </div>
+
+  <main id="donor-view">
+    <section class="mine" id="my-pledge" hidden></section>
+    <section>
+      <div class="section-head"><h2>Se necesita ahora</h2><p>Comparte el aviso con quien pueda donar, o revisa si tú puedes.</p></div>
+      <div class="grid" id="needs" style="margin-top:12px"></div>
+    </section>
+    <section class="panel" id="check" hidden aria-live="polite"></section>
+  </main>
+
+  <main id="bank-view" hidden>
+    <section class="tiles" id="tiles"></section>
+    <section class="panel">
+      <h3>Publicar una necesidad</h3>
+      <p id="bank-lock" class="result no" hidden>Solo quien administra el banco de sangre puede publicar o cerrar necesidades. Pide acceso de editor al dueño del prototipo.</p>
+      <form class="new" id="new-need">
+        <div class="field"><label for="f-tipo">Tipo de sangre</label><select id="f-tipo" required></select></div>
+        <div class="field"><label for="f-comp">Componente</label>
+          <select id="f-comp"><option>Glóbulos rojos</option><option>Plaquetas</option><option>Plasma</option><option>Sangre total</option></select></div>
+        <div class="field"><label for="f-units">Unidades requeridas</label><input id="f-units" type="number" min="1" max="50" value="5" required></div>
+        <div class="field"><label for="f-limit">Fecha límite</label><input id="f-limit" type="date" required></div>
+        <div class="field wide"><label for="f-place">Lugar de donación</label><input id="f-place" type="text" maxlength="90" placeholder="Ej. Jornada en el campus de la Facultad de Matemáticas" required></div>
+        <div class="field wide"><label for="f-note">Nota para donantes (opcional)</label><textarea id="f-note" rows="2" maxlength="200" placeholder="Ej. Se requiere para pacientes en tratamiento oncológico"></textarea></div>
+        <div class="actions wide"><button class="btn primary" type="submit" id="f-submit">Publicar aviso</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <h3>Necesidades publicadas</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tipo</th><th>Componente</th><th>Compromisos</th><th>Límite</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="bank-rows"></tbody>
+      </table></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Compatibilidad mostrada como referencia para glóbulos rojos; para plaquetas y plasma la confirma el banco.</span>
+    <span>Requisitos básicos orientativos (NOM-253-SSA1-2012: 18 a 65 años, 50 kg o más e intervalo de 3 meses en hombres o 4 en mujeres). Desde abril de 2027 rige la NOM-253-SSA1-2025; el banco confirma los criterios vigentes.</span>
+  </footer>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+const SHARE_BASE = location.origin + location.pathname;
+const STORE = "gota-comun-demo-v1";
+function persist() { try { localStorage.setItem(STORE, JSON.stringify({ needs: state.needs, pledges: state.pledges })); } catch {} }
+function restore() { try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d && Array.isArray(d.needs) && Array.isArray(d.pledges)) { state.needs = d.needs; state.pledges = d.pledges; return true; } } catch {} return false; }
+const TYPES = ["O−","O+","A−","A+","B−","B+","AB−","AB+"];
+const RBC = { "O−":["O−"], "O+":["O−","O+"], "A−":["O−","A−"], "A+":["O−","O+","A−","A+"], "B−":["O−","B−"], "B+":["O−","O+","B−","B+"], "AB−":["O−","A−","B−","AB−"], "AB+":TYPES };
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, kids = []) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k === "class") n.className = v; else n.setAttribute(k, v); } for (const c of [].concat(kids)) if (c) n.append(c); return n; };
+const fmtDate = (iso) => { try { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }); } catch { return iso; } };
+const isoIn = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+
+const state = { mode: "demo", needs: [], pledges: [], uid: "demo-yo", canBank: true, canWrite: true, focus: location.hash.replace(/^#necesidad-/, ""), checking: null };
+let db = null, user = null;
+
+const DEMO_NEEDS = [
+  { id: "demo1", tipo: "O−", componente: "Glóbulos rojos", unidades: 6, lugar: "Banco de sangre de Mérida (ejemplo)", limite: isoIn(3), nota: "Ejemplo para demostración", estado: "abierta" },
+  { id: "demo2", tipo: "A+", componente: "Plaquetas", unidades: 4, lugar: "Jornada en el campus de la Facultad de Matemáticas (ejemplo)", limite: isoIn(5), nota: "Ejemplo para demostración", estado: "abierta" },
+  { id: "demo3", tipo: "B−", componente: "Sangre total", unidades: 3, lugar: "Banco de sangre de Mérida (ejemplo)", limite: isoIn(2), nota: "Ejemplo para demostración", estado: "cubierta" },
+];
+const DEMO_PLEDGES = [ { id: "p-a", needId: "demo1", slot: "" }, { id: "p-b", needId: "demo1", slot: "" }, { id: "p-c", needId: "demo2", slot: "" }, { id: "p-d", needId: "demo3", slot: "" }, { id: "p-e", needId: "demo3", slot: "" }, { id: "p-f", needId: "demo3", slot: "" } ];
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); }
+function pledgesFor(id) { return state.pledges.filter((p) => p.needId === id).length; }
+function myPledge() { return state.pledges.find((p) => p.id === state.uid); }
+
+function shareText(n) {
+  const link = SHARE_BASE ? SHARE_BASE + "#necesidad-" + n.id : "";
+  return `Se necesita sangre ${n.tipo} (${n.componente.toLowerCase()}) en ${n.lugar}, antes del ${fmtDate(n.limite)}. ` +
+    `¿Puedes donar o compartir este aviso con alguien que pueda? Revisa en un minuto si cumples los requisitos` + (link ? `: ${link}` : ".");
+}
+
+function renderNeeds() {
+  const box = $("#needs"); box.replaceChildren();
+  const open = state.needs.filter((n) => n.estado === "abierta").sort((a, b) => (a.limite > b.limite ? 1 : -1));
+  if (!open.length) { box.append(el("div", { class: "empty", text: "No hay necesidades abiertas por ahora. Cuando el banco publique una, aparecerá aquí." })); return; }
+  for (const n of open) {
+    const got = pledgesFor(n.id), pct = Math.min(100, Math.round((got / n.unidades) * 100));
+    const bar = el("div", { class: "bar" }, el("i", { style: `width:${pct}%` }));
+    const compat = el("div", { class: "compat" }, [el("span", { text: n.componente === "Glóbulos rojos" || n.componente === "Sangre total" ? "Pueden donar:" : "Tipo requerido:" })]);
+    for (const t of (n.componente === "Glóbulos rojos" || n.componente === "Sangre total") ? RBC[n.tipo] || [n.tipo] : [n.tipo]) compat.append(el("span", { class: "chip", text: t }));
+    const wa = el("a", { class: "btn wa", href: "https://wa.me/?text=" + encodeURIComponent(shareText(n)), target: "_blank", rel: "noopener" }, "Compartir por WhatsApp");
+    const copy = el("button", { class: "btn", type: "button" }, "Copiar aviso");
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(shareText(n)); toast("Aviso copiado"); } catch { toast("No se pudo copiar; mantén presionado el texto para copiarlo"); } });
+    const want = el("button", { class: "btn primary", type: "button" }, "Quiero donar");
+    want.disabled = !!myPledge() || !state.canWrite;
+    want.addEventListener("click", () => startCheck(n));
+    const card = el("article", { class: "need" + (state.focus === n.id ? " focus" : ""), id: "necesidad-" + n.id }, [
+      el("div", { class: "need-top" }, [el("div", { class: "type", text: n.tipo }), el("div", { class: "need-meta" }, [el("strong", { text: n.componente }), el("span", { text: n.lugar }), el("span", { text: "Antes del " + fmtDate(n.limite) })])]),
+      n.nota ? el("p", { style: "margin:0;font-size:13.5px", text: n.nota }) : null,
+      el("div", { class: "progress" }, [bar, el("small", { text: `${got} de ${n.unidades} donantes comprometidos` })]),
+      compat,
+      el("div", { class: "actions" }, [want, wa, copy]),
+    ]);
+    box.append(card);
+  }
+}
+
+function renderMine() {
+  const box = $("#my-pledge"), p = myPledge();
+  if (!p) { box.hidden = true; return; }
+  const n = state.needs.find((x) => x.id === p.needId);
+  box.hidden = false; box.replaceChildren(); box.className = "mine" + (n && n.estado === "cubierta" ? " served" : "");
+  if (n && n.estado === "cubierta") {
+    box.append(el("h3", { text: "Tu donación sirvió" }), el("p", { text: `La necesidad de ${n.tipo} (${n.componente.toLowerCase()}) quedó cubierta. Gracias por responder. Podrás volver a donar en 3 meses (hombres) o 4 meses (mujeres).` }));
+  } else {
+    box.append(el("h3", { text: "Tu compromiso de donación" }),
+      el("p", { text: n ? `${n.tipo} · ${n.componente} · ${n.lugar}` : "La necesidad ya no está publicada." }),
+      p.slot ? el("p", { text: "Horario elegido: " + p.slot }) : null,
+      el("p", { style: "font-size:13.5px", text: "Lleva identificación oficial y desayuna ligero, sin grasas. El banco confirmará si puedes donar con una valoración breve." }));
+    const cancel = el("button", { class: "btn", type: "button" }, "Cancelar mi compromiso");
+    cancel.addEventListener("click", cancelPledge); box.append(el("div", { class: "actions" }, cancel));
+  }
+}
+
+const QUESTIONS = [
+  { id: "q-edad", text: "¿Tienes entre 18 y 65 años?", ok: "si" },
+  { id: "q-peso", text: "¿Pesas 50 kg o más?", ok: "si" },
+  { id: "q-int", text: "¿Donaste sangre en los últimos 3 meses (hombres) o 4 meses (mujeres)?", ok: "no" },
+  { id: "q-tat", text: "¿Te hiciste un tatuaje o perforación en los últimos 12 meses?", ok: "no" },
+  { id: "q-salud", text: "¿Hoy tienes gripe, fiebre o tomas antibióticos?", ok: "no" },
+];
+
+function startCheck(n) {
+  state.checking = n; const box = $("#check"); box.hidden = false; box.replaceChildren();
+  box.append(el("h3", { text: `¿Puedo donar? · ${n.tipo} · ${n.componente}` }), el("p", { style: "margin:0;color:var(--muted);font-size:13.5px", text: "Cinco preguntas orientativas. Tus respuestas no se guardan." }));
+  const form = el("form", { id: "check-form" });
+  for (const q of QUESTIONS) {
+    const opts = el("div", { class: "opts" });
+    for (const [v, t] of [["si", "Sí"], ["no", "No"]]) { const id = `${q.id}-${v}`; opts.append(el("label", { for: id }, [el("input", { type: "radio", name: q.id, id, value: v, required: "" }), t])); }
+    form.append(el("div", { class: "q" }, [el("p", { text: q.text }), opts]));
+  }
+  const out = el("div", { id: "check-out" });
+  form.append(el("div", { class: "actions", style: "margin-top:10px" }, el("button", { class: "btn primary", type: "submit" }, "Revisar")), out);
+  form.addEventListener("submit", (e) => { e.preventDefault(); evaluate(form, out, n); });
+  box.append(form); box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+function slotsFor(n) {
+  const res = []; const end = new Date(n.limite + "T23:59");
+  for (let d = 1; d <= 4 && res.length < 6; d++) { const day = new Date(); day.setDate(day.getDate() + d); if (day > end) break; for (const h of ["8:00", "10:00"]) res.push(`${day.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })}, ${h}`); }
+  return res.length ? res : ["Lo antes posible"];
+}
+
+function evaluate(form, out, n) {
+  const fd = new FormData(form); const fails = QUESTIONS.filter((q) => fd.get(q.id) !== q.ok);
+  out.replaceChildren();
+  if (fails.length) {
+    out.append(el("div", { class: "result no", text: "Por ahora quizá no puedas donar. Aun así ayudas mucho si compartes el aviso con alguien de tu confianza. Si tienes dudas, el banco de sangre puede orientarte." }));
+    return;
+  }
+  const slots = el("div", { class: "slots" });
+  slotsFor(n).forEach((s, i) => { const id = "slot-" + i; slots.append(el("label", { for: id }, [el("input", { type: "radio", name: "slot", id, value: s, required: "", ...(i === 0 ? { checked: "" } : {}) }), el("span", { text: " " + s })])); });
+  const confirm = el("button", { class: "btn primary", type: "button" }, "Confirmar compromiso");
+  confirm.addEventListener("click", () => { const s = out.querySelector('input[name="slot"]:checked'); savePledge(n, s ? s.value : ""); });
+  out.append(el("div", { class: "result ok", text: "Es probable que puedas donar. Elige un horario; el banco confirmará con una valoración breve el día de tu cita." }), el("p", { style: "margin:12px 0 6px;font-weight:600", text: "Horario" }), slots, el("div", { class: "actions", style: "margin-top:12px" }, confirm));
+}
+
+async function savePledge(n, slot) {
+  const body = { needId: n.id, slot, creado: new Date().toISOString() };
+  if (state.mode === "live") {
+    try { await db.collection("pledges").doc(state.uid).set(body); } catch (e) { toast("No se pudo guardar tu compromiso. Intenta de nuevo."); return; }
+  } else { state.pledges = state.pledges.filter((p) => p.id !== state.uid).concat({ id: state.uid, ...body }); render(); }
+  $("#check").hidden = true; toast("Compromiso registrado"); window.scrollTo({ top: 0 });
+}
+async function cancelPledge() {
+  if (state.mode === "live") { try { await db.collection("pledges").doc(state.uid).delete(); } catch { toast("No se pudo cancelar. Intenta de nuevo."); return; } }
+  else { state.pledges = state.pledges.filter((p) => p.id !== state.uid); render(); }
+  toast("Compromiso cancelado");
+}
+
+function renderBank() {
+  const all = state.needs, open = all.filter((n) => n.estado === "abierta");
+  const pledgedOpen = open.reduce((s, n) => s + pledgesFor(n.id), 0), unitsOpen = open.reduce((s, n) => s + n.unidades, 0);
+  const tiles = $("#tiles"); tiles.replaceChildren();
+  for (const [v, t] of [[open.length, "necesidades abiertas"], [pledgedOpen, "donantes comprometidos"], [unitsOpen ? Math.round((pledgedOpen / unitsOpen) * 100) + "%" : "—", "cobertura de lo abierto"], [all.filter((n) => n.estado === "cubierta").length, "necesidades cubiertas"]])
+    tiles.append(el("div", { class: "tile" }, [el("b", { text: String(v) }), el("span", { text: t })]));
+  const rows = $("#bank-rows"); rows.replaceChildren();
+  if (!all.length) rows.append(el("tr", {}, el("td", { colspan: "6", class: "empty", text: "Aún no hay necesidades. Publica la primera con el formulario." })));
+  for (const n of [...all].sort((a, b) => (a.limite > b.limite ? 1 : -1))) {
+    const label = { abierta: ["open", "Abierta"], cubierta: ["done", "Cubierta"], cerrada: ["closed", "Cerrada"] }[n.estado] || ["closed", n.estado];
+    const acts = el("div", { class: "actions" });
+    if (n.estado === "abierta") {
+      const done = el("button", { class: "btn", type: "button" }, "Marcar cubierta"); done.disabled = !state.canBank; done.addEventListener("click", () => setEstado(n, "cubierta"));
+      const close = el("button", { class: "btn", type: "button" }, "Cerrar"); close.disabled = !state.canBank; close.addEventListener("click", () => setEstado(n, "cerrada"));
+      acts.append(done, close);
+    }
+    rows.append(el("tr", {}, [el("td", {}, el("strong", { text: n.tipo })), el("td", { text: n.componente }), el("td", { class: "num", text: `${pledgesFor(n.id)} / ${n.unidades}` }), el("td", { text: fmtDate(n.limite) }), el("td", {}, el("span", { class: "pill " + label[0], text: label[1] })), el("td", {}, acts)]));
+  }
+  $("#bank-lock").hidden = state.canBank; for (const f of document.querySelectorAll("#new-need input, #new-need select, #new-need textarea, #new-need button")) f.disabled = !state.canBank;
+}
+
+async function setEstado(n, estado) {
+  if (state.mode === "live") { try { await db.collection("needs").doc(n.id).update({ estado }); } catch { toast("No se pudo actualizar. Revisa tu acceso de editor."); return; } }
+  else { n.estado = estado; render(); }
+  toast(estado === "cubierta" ? "Marcada como cubierta: los donantes verán que su donación sirvió" : "Necesidad cerrada");
+}
+
+$("#new-need").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const n = { tipo: $("#f-tipo").value, componente: $("#f-comp").value, unidades: Math.max(1, Math.min(50, parseInt($("#f-units").value, 10) || 1)), limite: $("#f-limit").value, lugar: $("#f-place").value.trim(), nota: $("#f-note").value.trim(), estado: "abierta", creada: new Date().toISOString() };
+  if (!n.lugar || !n.limite) return;
+  if (state.mode === "live") { try { await db.collection("needs").add(n); } catch { toast("No se pudo publicar. Revisa tu acceso de editor."); return; } }
+  else { state.needs.push({ id: "local" + Date.now(), ...n }); render(); }
+  e.target.reset(); $("#f-limit").value = isoIn(3); $("#f-units").value = 5; toast("Aviso publicado");
+});
+
+function setRole(bank) {
+  $("#role-bank").setAttribute("aria-pressed", String(bank)); $("#role-donor").setAttribute("aria-pressed", String(!bank));
+  $("#bank-view").hidden = !bank; $("#donor-view").hidden = bank;
+}
+$("#role-bank").addEventListener("click", () => setRole(true));
+$("#role-donor").addEventListener("click", () => setRole(false));
+
+function render() {
+  const m = $("#mode");
+  m.className = "pill " + (state.mode === "live" ? "live" : "demo");
+  m.textContent = state.mode === "live" ? "En vivo · datos compartidos" : "Modo demostración · los cambios se guardan solo en este navegador";
+  renderMine(); renderNeeds(); renderBank();
+  if (state.mode === "demo") persist();
+}
+
+for (const t of TYPES) $("#f-tipo").append(el("option", { text: t }));
+$("#f-limit").value = isoIn(3);
+if (!restore()) { state.needs = DEMO_NEEDS.map((n) => ({ ...n })); state.pledges = DEMO_PLEDGES.map((p) => ({ ...p })); }
+render();
+if (state.focus) setTimeout(() => document.getElementById("necesidad-" + state.focus)?.scrollIntoView({ block: "center" }), 300);
+
+
+</script>
+
+</body>
+</html>
